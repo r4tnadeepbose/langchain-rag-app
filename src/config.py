@@ -35,6 +35,14 @@ EMBEDDING_MODEL_NAME = os.getenv(
 CHUNK_SIZE = int(os.getenv("CHUNK_SIZE", "1000"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "200"))
 
+# Optional second-pass "sub-chunking" for finer retrieval granularity.
+SUB_CHUNK_SIZE = int(os.getenv("SUB_CHUNK_SIZE", "400"))
+SUB_CHUNK_OVERLAP = int(os.getenv("SUB_CHUNK_OVERLAP", "80"))
+USE_SUB_CHUNKING = os.getenv("USE_SUB_CHUNKING", "false").strip().lower() == "true"
+
+# Chunking mode: "recursive" (default) or "semantic" (embedding-based)
+CHUNKING_MODE = os.getenv("CHUNKING_MODE", "recursive").strip().lower()
+
 # ---------------------------------------------------------------------------
 # Retrieval settings
 # ---------------------------------------------------------------------------
@@ -59,7 +67,7 @@ LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
 # ---------------------------------------------------------------------------
 # Supported file types for ingestion
 # ---------------------------------------------------------------------------
-SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".csv"}
+SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".csv", ".md", ".json", ".xlsx", ".xls"}
 
 
 def ensure_directories() -> None:

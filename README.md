@@ -104,10 +104,13 @@ GROQ_MODEL=llama-3.1-8b-instant
 
 Put your files in the `data/` folder. Supported examples in this project:
 - `.pdf` (via `PyPDFLoader`)
-- `.txt` (via `TextLoader`)
+- `.txt` / `.md` (via `TextLoader`)
 - `.csv` (via `CSVLoader`)
+- `.xlsx` / `.xls` (Excel via pandas/openpyxl)
+- `.json`
+- Web pages via `data/urls.txt` (one URL per line)
 
-A sample file (`data/sample.txt`) is included so you can run immediately.
+Sample mixed data is included (`sample_web.pdf`, CSVs, Excel, TXT/MD) so you can run immediately.
 
 ---
 

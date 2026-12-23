@@ -22,7 +22,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.config import DATA_DIR, DEFAULT_TOP_K, FAISS_INDEX_DIR, ensure_directories
 from src.data_loader import load_documents_from_directory, preview_documents
-from src.embedding import get_embedding_model, split_documents
+from src.embedding import chunk_documents, get_embedding_model
 from src.pipeline import basic_rag_answer, enhanced_rag_answer, search_and_summarize
 from src.retriever import format_docs_with_scores, retrieve_similar_docs_with_scores
 from src.vector_store import build_and_save_vector_store, load_vector_store
@@ -43,10 +43,10 @@ def ingest_documents(data_dir: Path = DATA_DIR, index_dir: Path = FAISS_INDEX_DI
     preview_documents(documents, limit=2)
 
     print_header("STEP 2: Chunk documents")
-    chunks = split_documents(documents)
+    embedding_model = get_embedding_model()
+    chunks = chunk_documents(documents, embedding_model=embedding_model)
 
     print_header("STEP 3 & 4: Embed chunks and build/persist vector store")
-    embedding_model = get_embedding_model()
     vector_store = build_and_save_vector_store(
         chunks=chunks,
         index_dir=index_dir,
