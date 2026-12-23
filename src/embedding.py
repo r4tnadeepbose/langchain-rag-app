@@ -25,6 +25,7 @@ from src.config import (
     SUB_CHUNK_SIZE,
     USE_SUB_CHUNKING,
 )
+from src.fast_ingest import fast_chunk_documents
 
 
 def create_text_splitter(
@@ -193,13 +194,17 @@ def chunk_documents(
     Main chunking entry point.
 
     Modes:
-    - recursive: fast rule-based chunking (default)
+    - recursive: rule-based chunking (default)
     - semantic: embedding-similarity grouping (needs embedding model)
+    - fast: Rust fastchunk binary if available, else fast Python fallback
     """
     mode = (mode or "recursive").strip().lower()
     if mode == "semantic":
         emb = embedding_model or get_embedding_model()
         chunks = semantic_split_documents(documents, embedding_model=emb)
+    elif mode == "fast":
+        chunks = fast_chunk_documents(documents, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+        print(f"[splitter] Fast-chunked {len(documents)} document(s) into {len(chunks)} chunk(s)")
     else:
         chunks = split_documents(documents)
 

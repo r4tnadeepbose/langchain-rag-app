@@ -322,3 +322,15 @@ CLI entry point that wires everything together.
 > **RAG = Retrieval + Prompt Augmentation + LLM Generation**
 
 The LLM is not answering from memory alone; it answers using the documents you retrieved for the current question.
+
+## Fast/verified architecture (experimental)
+
+- **LangChain (Python)** orchestrates the RAG workflow.
+- **Rust (`native/rust_fastchunk`)** is provided for performance-critical chunking (FFI/subprocess bridge). Build it when Rust is installed:
+  ```bash
+  cd native/rust_fastchunk
+  cargo build --release
+  ```
+  Then set `CHUNKING_MODE=fast` in `.env`.
+- **Rattle (`native/rattle/chunk_bounds.rt`)** is included as a mathematically verified module example for chunk-bound invariants (Rattle toolchain required).
+- If native tools are not present, the app falls back to fast Python processing automatically.

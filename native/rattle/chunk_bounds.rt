@@ -1,0 +1,27 @@
+﻿// Rattle example: verified chunk-boundary calculations.
+// This module shows how Rattle can prove chunk index/offset math is safe.
+// (Research-preview syntax style; compile with the Rattle toolchain when available.)
+
+#![targets("x86_64-linux")]
+
+fn chunk_end(start: usize, chunk_size: usize, total: usize) -> usize
+    requires start <= total,
+    requires chunk_size > 0,
+    ensures result >= start,
+    ensures result <= total,
+{
+    let remaining = total - start;
+    if remaining <= chunk_size {
+        total
+    } else {
+        start + chunk_size
+    }
+}
+
+fn next_start(end: usize, overlap: usize, start: usize) -> usize
+    requires start <= end,
+    requires overlap <= end - start,
+    ensures result <= end,
+{
+    end - overlap
+}
