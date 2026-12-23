@@ -9,6 +9,32 @@ Because I wanted to understand how RAG works in a practical way, not just theory
 ## Why did I learn this?
 I am learning this because I want to build real AI projects and later connect this kind of RAG pipeline with cybersecurity work (for example, asking questions from logs, reports, notes, or security documents).
 
+## How this project works (flowchart)
+
+```mermaid
+flowchart LR
+    A[📂 Documents<br/>PDF / CSV / Excel / TXT / MD / JSON / Web] --> B[🧩 Data Loading<br/>Parse and create Document objects]
+    B --> C[✂️ Chunking<br/>Split into smaller pieces]
+    C --> D[🔢 Embeddings<br/>Convert text to vectors]
+    D --> E[(🗄️ Vector Store<br/>Save vectors locally)]
+    F[❓ User Question] --> G[🔎 Embed Question]
+    G --> H[📌 Similarity Search<br/>Find relevant chunks]
+    E --> H
+    H --> I[🧠 LLM + Context<br/>Local Qwen via Ollama]
+    I --> J[✅ Grounded Answer]
+
+    style A fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#333
+    style B fill:#BBDEFB,stroke:#1E88E5,stroke-width:2px,color:#333
+    style C fill:#C8E6C9,stroke:#43A047,stroke-width:2px,color:#333
+    style D fill:#D1C4E9,stroke:#5E35B1,stroke-width:2px,color:#333
+    style E fill:#B2DFDB,stroke:#00897B,stroke-width:2px,color:#333
+    style F fill:#FFCCBC,stroke:#F4511E,stroke-width:2px,color:#333
+    style G fill:#F8BBD0,stroke:#D81B60,stroke-width:2px,color:#333
+    style H fill:#FFF59D,stroke:#F9A825,stroke-width:2px,color:#333
+    style I fill:#B3E5FC,stroke:#039BE5,stroke-width:2px,color:#333
+    style J fill:#C5E1A5,stroke:#7CB342,stroke-width:2px,color:#333
+```
+
 ## From where did I learn this?
 - **Complete RAG Crash Course With Langchain In 2 Hours** — Krish Naik
 - GitHub reference: https://github.com/krishnaik06/RAG-Tutorials
