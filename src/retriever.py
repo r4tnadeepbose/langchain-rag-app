@@ -9,16 +9,15 @@ This module wraps vector-store search into reusable functions for:
 
 from __future__ import annotations
 
-from typing import List, Tuple
+from typing import Any, List, Tuple
 
-from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 
 from src.config import DEFAULT_TOP_K
 
 
 def retrieve_similar_docs(
-    vector_store: FAISS,
+    vector_store: Any,
     query: str,
     k: int = DEFAULT_TOP_K,
 ) -> List[Document]:
@@ -27,14 +26,15 @@ def retrieve_similar_docs(
 
 
 def retrieve_similar_docs_with_scores(
-    vector_store: FAISS,
+    vector_store: Any,
     query: str,
     k: int = DEFAULT_TOP_K,
 ) -> List[Tuple[Document, float]]:
     """
     Return top-k similar documents with similarity/distance scores.
 
-    For FAISS in LangChain, the score is typically an L2 distance (lower = more similar).
+    For FAISS, the score is typically an L2 distance (lower = more similar).
+    For other stores it may be a distance or similarity score depending on backend.
     We convert it to a rough confidence percentage for display.
     """
     return vector_store.similarity_search_with_score(query, k=k)
@@ -88,7 +88,7 @@ def format_docs_with_scores(results: List[Tuple[Document, float]]) -> str:
     return "\n".join(lines)
 
 
-def get_retriever(vector_store: FAISS, k: int = DEFAULT_TOP_K):
+def get_retriever(vector_store: Any, k: int = DEFAULT_TOP_K):
     """
     Return a LangChain retriever interface.
 

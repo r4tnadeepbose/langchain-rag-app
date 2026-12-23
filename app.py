@@ -3,7 +3,7 @@ LangChain RAG Crash Course - Main application entry point.
 
 Examples:
   python app.py                         # Run full end-to-end demo
-  python app.py --ingest                 # Build/rebuild the FAISS vector store
+  python app.py --ingest                 # Build/rebuild the local vector store
   python app.py --search "What is RAG?"  # Retrieve relevant chunks (no LLM)
   python app.py --ask "What is RAG?"     # Ask a question using RAG + Groq LLM
   python app.py --chat                   # Interactive RAG chat
@@ -45,7 +45,7 @@ def ingest_documents(data_dir: Path = DATA_DIR, index_dir: Path = FAISS_INDEX_DI
     print_header("STEP 2: Chunk documents")
     chunks = split_documents(documents)
 
-    print_header("STEP 3 & 4: Embed chunks and build/persist FAISS vector store")
+    print_header("STEP 3 & 4: Embed chunks and build/persist vector store")
     embedding_model = get_embedding_model()
     vector_store = build_and_save_vector_store(
         chunks=chunks,
@@ -63,10 +63,10 @@ def ingest_documents(data_dir: Path = DATA_DIR, index_dir: Path = FAISS_INDEX_DI
 def load_or_ingest(index_dir: Path = FAISS_INDEX_DIR, data_dir: Path = DATA_DIR):
     """Load an existing vector store, or build one if missing."""
     ensure_directories()
-    if index_dir.exists():
+    if index_dir.exists() and any(index_dir.iterdir()):
         return load_vector_store(index_dir=index_dir)
 
-    print("[info] No existing FAISS index found. Running ingestion first...")
+    print("[info] No existing vector store found. Running ingestion first...")
     return ingest_documents(data_dir=data_dir, index_dir=index_dir)
 
 
@@ -203,7 +203,7 @@ def run_demo() -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="LangChain RAG crash course app")
-    parser.add_argument("--ingest", action="store_true", help="Ingest data and rebuild FAISS index")
+    parser.add_argument("--ingest", action="store_true", help="Ingest data and rebuild the local vector store")
     parser.add_argument("--search", type=str, help="Run similarity search (no LLM)")
     parser.add_argument("--ask", type=str, help="Ask a question using RAG + LLM")
     parser.add_argument("--chat", action="store_true", help="Interactive RAG chat mode")

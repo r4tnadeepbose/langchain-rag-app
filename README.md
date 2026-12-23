@@ -44,7 +44,7 @@ langchain-rag-app/
 
 ## Prerequisites
 
-- Python 3.10+ recommended
+- Python 3.10+ recommended (Python 3.13/3.12 is the smoothest for FAISS wheels)
 - A Groq API key (for the generation step): https://console.groq.com/
 
 > Note: Ingestion (loading, chunking, embeddings, vector store) works without a Groq key.  
@@ -281,6 +281,14 @@ CLI entry point that wires everything together.
   ```bash
   python app.py --ingest
   ```
+
+### `faiss-cpu` won't install (e.g., Python 3.15)
+- The project falls back to a built-in persistent `InMemoryVectorStore` when FAISS is unavailable.
+- Use the venv Python and install dependencies with:
+  ```powershell
+  .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+  ```
+- For the full FAISS backend, use Python 3.12/3.13 and recreate the venv.
 
 ---
 
