@@ -127,3 +127,8 @@ OPENAI_MODEL=provider-model-name
 - Local Ollama works without API keys.
 - API providers need their own keys and packages.
 - CSV/Excel answers use computed file facts for better accuracy.
+
+## Screenshot
+
+![Chat screenshot](screenshots/chat-screenshot.png)
+
