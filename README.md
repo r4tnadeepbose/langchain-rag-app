@@ -20,7 +20,7 @@ flowchart LR
     F[❓ User Question] --> G[🔎 Embed Question]
     G --> H[📌 Similarity Search<br/>Find relevant chunks]
     E --> H
-    H --> I[🧠 LLM + Context<br/>Local Qwen via Ollama]
+    H --> I[🧠 LLM + Context<br/>Local or API model]
     I --> J[✅ Grounded Answer]
 
     style A fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#333
@@ -45,7 +45,7 @@ flowchart LR
 - Embeddings
 - Vector store (local)
 - Retrieval
-- LLM answer generation (local Qwen via Ollama)
+- LLM answer generation (local model or API model)
 
 ## Project structure
 ```text
@@ -75,7 +75,55 @@ cd C:\Users\boser\Downloads\langchain-rag-app
 .\.venv\Scripts\python.exe app.py --chat
 ```
 
-## Notes
-- Uses local Ollama Qwen by default.
-- CSV/Excel answers use computed file facts for better accuracy.
+## Use API models (without local model)
+Set these in `.env`.
 
+### Ollama (local, default)
+```env
+LLM_PROVIDER=ollama
+OLLAMA_MODEL=qwen3:4b
+```
+
+### Groq
+```env
+LLM_PROVIDER=groq
+GROQ_API_KEY=your_key
+GROQ_MODEL=llama-3.1-8b-instant
+```
+
+### Google Gemini
+```env
+LLM_PROVIDER=google
+GOOGLE_API_KEY=your_key
+GOOGLE_MODEL=gemini-1.5-flash
+```
+Install if needed: `pip install langchain-google-genai`
+
+### OpenAI
+```env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your_key
+OPENAI_MODEL=gpt-4o-mini
+```
+Install if needed: `pip install langchain-openai`
+
+### DeepSeek
+```env
+LLM_PROVIDER=deepseek
+DEEPSEEK_API_KEY=your_key
+DEEPSEEK_MODEL=deepseek-chat
+```
+Install if needed: `pip install langchain-openai`
+
+### Any OpenAI-compatible API (OpenRouter, Together, etc.)
+```env
+LLM_PROVIDER=openai
+OPENAI_API_KEY=your_key
+OPENAI_BASE_URL=https://your-provider-endpoint/v1
+OPENAI_MODEL=provider-model-name
+```
+
+## Notes
+- Local Ollama works without API keys.
+- API providers need their own keys and packages.
+- CSV/Excel answers use computed file facts for better accuracy.

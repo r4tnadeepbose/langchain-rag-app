@@ -24,3 +24,7 @@ requests>=2.31.0
 
 # Utilities
 python-dotenv>=1.0.1
+
+# Optional API providers (install only if you use them)
+# langchain-openai>=0.2.0
+# langchain-google-genai>=2.0.0

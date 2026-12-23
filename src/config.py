@@ -51,18 +51,35 @@ DEFAULT_TOP_K = int(os.getenv("TOP_K", "4"))
 # ---------------------------------------------------------------------------
 # LLM settings
 # ---------------------------------------------------------------------------
-# Supported providers: "ollama" (local) or "groq" (cloud)
+# Supported providers: "ollama" (local), "groq", "google", "openai" (also OpenAI-compatible APIs like DeepSeek)
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+
+# Generic overrides (work for most providers)
+LLM_MODEL = os.getenv("LLM_MODEL", "").strip()
+LLM_BASE_URL = os.getenv("LLM_BASE_URL", "").strip()
+LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
 
 # Local Ollama settings (default)
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen3:4b")
 
-# Groq settings (optional cloud fallback)
+# Groq settings
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL_NAME = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
 
-LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
+# Google Gemini settings
+GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY", "")
+GOOGLE_MODEL_NAME = os.getenv("GOOGLE_MODEL", "gemini-1.5-flash")
+
+# OpenAI / OpenAI-compatible settings (DeepSeek, Together, OpenRouter, etc.)
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_MODEL_NAME = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "")  # e.g. https://api.deepseek.com
+
+# DeepSeek convenience (uses OpenAI-compatible API)
+DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "")
+DEEPSEEK_MODEL_NAME = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+DEEPSEEK_BASE_URL = os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
 
 # ---------------------------------------------------------------------------
 # Supported file types for ingestion

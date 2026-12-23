@@ -20,12 +20,22 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from src.config import (
     DEFAULT_TOP_K,
+    DEEPSEEK_API_KEY,
+    DEEPSEEK_BASE_URL,
+    DEEPSEEK_MODEL_NAME,
+    GOOGLE_API_KEY,
+    GOOGLE_MODEL_NAME,
     GROQ_API_KEY,
     GROQ_MODEL_NAME,
+    LLM_BASE_URL,
+    LLM_MODEL,
     LLM_PROVIDER,
     LLM_TEMPERATURE,
     OLLAMA_BASE_URL,
     OLLAMA_MODEL_NAME,
+    OPENAI_API_KEY,
+    OPENAI_BASE_URL,
+    OPENAI_MODEL_NAME,
 )
 from src.retriever import (
     distance_to_confidence,
@@ -46,20 +56,26 @@ def get_llm(
     provider: str | None = None,
     api_key: str | None = None,
 ):
-    """Create a chat model client (Ollama local by default, Groq optional)."""
+    """Create a chat model client.
+
+    Supported providers:
+    - ollama (local, default)
+    - groq
+    - google / gemini
+    - openai (also OpenAI-compatible APIs via OPENAI_BASE_URL)
+    - deepseek (OpenAI-compatible convenience)
+    """
     selected_provider = (provider or LLM_PROVIDER).strip().lower()
+    chosen_model = model_name or LLM_MODEL or None
 
     if selected_provider == "groq":
         from langchain_groq import ChatGroq
 
         key = api_key or GROQ_API_KEY
         if not key:
-            raise ValueError(
-                "GROQ_API_KEY is missing. Add it to your .env file or environment. "
-                "See .env.example."
-            )
+            raise ValueError("GROQ_API_KEY is missing. Add it to .env.")
         return ChatGroq(
-            model=model_name or GROQ_MODEL_NAME,
+            model=chosen_model or GROQ_MODEL_NAME,
             temperature=temperature,
             groq_api_key=key,
         )
@@ -68,13 +84,73 @@ def get_llm(
         from langchain_ollama import ChatOllama
 
         return ChatOllama(
-            model=model_name or OLLAMA_MODEL_NAME,
-            base_url=OLLAMA_BASE_URL,
+            model=chosen_model or OLLAMA_MODEL_NAME,
+            base_url=LLM_BASE_URL or OLLAMA_BASE_URL,
             temperature=temperature,
         )
 
+    if selected_provider in {"google", "gemini"}:
+        try:
+            from langchain_google_genai import ChatGoogleGenerativeAI
+        except Exception as e:
+            raise ImportError(
+                "Google Gemini provider requires 'langchain-google-genai'. "
+                "Install it with: pip install langchain-google-genai"
+            ) from e
+
+        key = api_key or GOOGLE_API_KEY
+        if not key:
+            raise ValueError("GOOGLE_API_KEY is missing. Add it to .env.")
+        return ChatGoogleGenerativeAI(
+            model=chosen_model or GOOGLE_MODEL_NAME,
+            temperature=temperature,
+            google_api_key=key,
+        )
+
+    if selected_provider == "deepseek":
+        try:
+            from langchain_openai import ChatOpenAI
+        except Exception as e:
+            raise ImportError(
+                "DeepSeek provider requires 'langchain-openai'. "
+                "Install it with: pip install langchain-openai"
+            ) from e
+
+        key = api_key or DEEPSEEK_API_KEY or OPENAI_API_KEY
+        if not key:
+            raise ValueError("DEEPSEEK_API_KEY (or OPENAI_API_KEY) is missing. Add it to .env.")
+        return ChatOpenAI(
+            model=chosen_model or DEEPSEEK_MODEL_NAME,
+            temperature=temperature,
+            api_key=key,
+            base_url=LLM_BASE_URL or DEEPSEEK_BASE_URL,
+        )
+
+    if selected_provider in {"openai", "openai-compatible"}:
+        try:
+            from langchain_openai import ChatOpenAI
+        except Exception as e:
+            raise ImportError(
+                "OpenAI provider requires 'langchain-openai'. "
+                "Install it with: pip install langchain-openai"
+            ) from e
+
+        key = api_key or OPENAI_API_KEY
+        if not key:
+            raise ValueError("OPENAI_API_KEY is missing. Add it to .env.")
+        kwargs: Dict[str, Any] = {
+            "model": chosen_model or OPENAI_MODEL_NAME,
+            "temperature": temperature,
+            "api_key": key,
+        }
+        base_url = LLM_BASE_URL or OPENAI_BASE_URL
+        if base_url:
+            kwargs["base_url"] = base_url
+        return ChatOpenAI(**kwargs)
+
     raise ValueError(
-        f"Unsupported LLM_PROVIDER '{selected_provider}'. Use 'ollama' or 'groq'."
+        f"Unsupported LLM_PROVIDER '{selected_provider}'. "
+        "Use one of: ollama, groq, google, gemini, openai, deepseek."
     )
 
 
