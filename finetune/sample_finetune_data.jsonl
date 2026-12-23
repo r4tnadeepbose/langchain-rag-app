@@ -1,0 +1,3 @@
+﻿{"instruction":"What is RAG in this project?","input":"","output":"RAG (Retrieval-Augmented Generation) in this project retrieves relevant document chunks from a local vector store and uses a local LLM to generate grounded answers."}
+{"instruction":"Which embedding model is used?","input":"","output":"The project uses the Sentence Transformers model sentence-transformers/all-MiniLM-L6-v2 for embeddings."}
+{"instruction":"Where is the vector store saved?","input":"","output":"The vector store is saved locally in the vector_store/faiss_index directory (or fallback local store file when FAISS is unavailable)."}
