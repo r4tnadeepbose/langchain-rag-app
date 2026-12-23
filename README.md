@@ -78,3 +78,4 @@ cd C:\Users\boser\Downloads\langchain-rag-app
 ## Notes
 - Uses local Ollama Qwen by default.
 - CSV/Excel answers use computed file facts for better accuracy.
+
