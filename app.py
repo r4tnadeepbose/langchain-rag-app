@@ -165,8 +165,8 @@ def run_demo() -> None:
     print(f"Query: {demo_query}\n")
     print(format_docs_with_scores(results))
 
-    # Generation steps require a Groq API key.
-    print_header("STEP 6: Augment prompt and generate answer with LLM (Groq)")
+    # Generation step uses the configured LLM (Ollama local by default).
+    print_header("STEP 6: Augment prompt and generate answer with LLM")
     try:
         basic = basic_rag_answer(vector_store, demo_query, k=DEFAULT_TOP_K)
         print("\n[BASIC RAG ANSWER]\n")
@@ -191,7 +191,7 @@ def run_demo() -> None:
         print(f"Reason: {e}")
         print("\nYou can still use retrieval without an LLM:")
         print('  python app.py --search "your question here"')
-        print("\nTo enable generation, set GROQ_API_KEY in .env and rerun:")
+        print("\nTo enable generation, check your LLM settings in .env (Ollama or Groq) and rerun:")
         print('  python app.py --ask "your question here"')
 
     print_header("DEMO COMPLETE")

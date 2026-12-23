@@ -45,10 +45,10 @@ langchain-rag-app/
 ## Prerequisites
 
 - Python 3.10+ recommended (Python 3.13/3.12 is the smoothest for FAISS wheels)
-- A Groq API key (for the generation step): https://console.groq.com/
+- (Optional) A Groq API key if you want cloud LLM generation instead of local Ollama: https://console.groq.com/
 
-> Note: Ingestion (loading, chunking, embeddings, vector store) works without a Groq key.  
-> The LLM answer generation step requires `GROQ_API_KEY`.
+> Note: Ingestion (loading, chunking, embeddings, vector store) works without any LLM.  
+> By default, answer generation uses a local Ollama model (`qwen3:4b`). You can switch to Groq by setting `LLM_PROVIDER=groq` and `GROQ_API_KEY`.
 
 ---
 
@@ -78,16 +78,26 @@ pip install -r requirements.txt
 
 ### Step 3: Configure environment variables
 
-Copy `.env.example` to `.env` and add your Groq key:
+Copy `.env.example` to `.env`:
 
 ```powershell
 copy .env.example .env
 ```
 
-Then edit `.env`:
+Default local setup (Ollama + Qwen):
 
 ```env
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434
+OLLAMA_MODEL=qwen3:4b
+```
+
+Optional Groq setup:
+
+```env
+LLM_PROVIDER=groq
 GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=llama-3.1-8b-instant
 ```
 
 ### Step 4: Add documents
@@ -156,7 +166,7 @@ When a user asks a question:
 - the user question
 - retrieved context chunks
 
-Then it sends the prompt to a Groq-hosted LLM (default: `llama-3.1-8b-instant`) to generate a grounded answer.
+Then it sends the prompt to the configured LLM to generate a grounded answer. By default this project uses a local Ollama model (`qwen3:4b`); you can also switch to Groq.
 
 The project includes three workflows:
 - **Basic RAG**: retrieve context + answer
@@ -254,7 +264,7 @@ Responsible for query-time retrieval:
 Responsible for end-to-end RAG generation:
 - formats retrieved docs into context
 - builds prompts
-- calls Groq LLM via LangChain
+- calls the configured LLM via LangChain (Ollama local by default, Groq optional)
 - returns answer + sources/confidence details
 
 ### `app.py`
@@ -264,9 +274,9 @@ CLI entry point that wires everything together.
 
 ## Common issues & fixes
 
-### `GROQ_API_KEY not found`
-- Make sure `.env` exists and contains `GROQ_API_KEY=...`
-- Or set it in your shell before running
+### LLM generation fails
+- **Ollama mode (default):** make sure Ollama is running and the model is pulled (e.g. `ollama pull qwen3:4b`).
+- **Groq mode:** make sure `.env` contains a valid `GROQ_API_KEY` and `LLM_PROVIDER=groq`.
 
 ### PDF loading issues
 - Ensure the PDF is text-based (not scanned image-only)

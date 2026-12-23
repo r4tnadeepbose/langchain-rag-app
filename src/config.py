@@ -41,10 +41,19 @@ CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "200"))
 DEFAULT_TOP_K = int(os.getenv("TOP_K", "4"))
 
 # ---------------------------------------------------------------------------
-# LLM (Groq) settings
+# LLM settings
 # ---------------------------------------------------------------------------
+# Supported providers: "ollama" (local) or "groq" (cloud)
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+
+# Local Ollama settings (default)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL_NAME = os.getenv("OLLAMA_MODEL", "qwen3:4b")
+
+# Groq settings (optional cloud fallback)
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 GROQ_MODEL_NAME = os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
+
 LLM_TEMPERATURE = float(os.getenv("LLM_TEMPERATURE", "0.2"))
 
 # ---------------------------------------------------------------------------

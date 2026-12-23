@@ -6,7 +6,8 @@ Includes:
 - Enhanced RAG answer with confidence/score details
 - Search-and-summarize workflow
 
-The generation step uses a Groq-hosted LLM via LangChain.
+The generation step uses a local Ollama model by default (e.g. qwen3:4b),
+or Groq when configured.
 """
 
 from __future__ import annotations
@@ -16,9 +17,16 @@ from typing import Any, Dict, List
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_groq import ChatGroq
 
-from src.config import DEFAULT_TOP_K, GROQ_API_KEY, GROQ_MODEL_NAME, LLM_TEMPERATURE
+from src.config import (
+    DEFAULT_TOP_K,
+    GROQ_API_KEY,
+    GROQ_MODEL_NAME,
+    LLM_PROVIDER,
+    LLM_TEMPERATURE,
+    OLLAMA_BASE_URL,
+    OLLAMA_MODEL_NAME,
+)
 from src.retriever import (
     distance_to_confidence,
     format_docs_for_context,
@@ -32,22 +40,40 @@ from src.retriever import (
 # ---------------------------------------------------------------------------
 
 def get_llm(
-    model_name: str = GROQ_MODEL_NAME,
+    model_name: str | None = None,
     temperature: float = LLM_TEMPERATURE,
+    provider: str | None = None,
     api_key: str | None = None,
-) -> ChatGroq:
-    """Create a Groq chat model client."""
-    key = api_key or GROQ_API_KEY
-    if not key:
-        raise ValueError(
-            "GROQ_API_KEY is missing. Add it to your .env file or environment. "
-            "See .env.example."
+):
+    """Create a chat model client (Ollama local by default, Groq optional)."""
+    selected_provider = (provider or LLM_PROVIDER).strip().lower()
+
+    if selected_provider == "groq":
+        from langchain_groq import ChatGroq
+
+        key = api_key or GROQ_API_KEY
+        if not key:
+            raise ValueError(
+                "GROQ_API_KEY is missing. Add it to your .env file or environment. "
+                "See .env.example."
+            )
+        return ChatGroq(
+            model=model_name or GROQ_MODEL_NAME,
+            temperature=temperature,
+            groq_api_key=key,
         )
 
-    return ChatGroq(
-        model=model_name,
-        temperature=temperature,
-        groq_api_key=key,
+    if selected_provider == "ollama":
+        from langchain_ollama import ChatOllama
+
+        return ChatOllama(
+            model=model_name or OLLAMA_MODEL_NAME,
+            base_url=OLLAMA_BASE_URL,
+            temperature=temperature,
+        )
+
+    raise ValueError(
+        f"Unsupported LLM_PROVIDER '{selected_provider}'. Use 'ollama' or 'groq'."
     )
 
 
@@ -150,7 +176,7 @@ def basic_rag_answer(
     vector_store,
     question: str,
     k: int = DEFAULT_TOP_K,
-    llm: ChatGroq | None = None,
+    llm: Any = None,
 ) -> Dict[str, Any]:
     """
     Basic RAG workflow:
@@ -177,7 +203,7 @@ def enhanced_rag_answer(
     vector_store,
     question: str,
     k: int = DEFAULT_TOP_K,
-    llm: ChatGroq | None = None,
+    llm: Any = None,
 ) -> Dict[str, Any]:
     """
     Enhanced RAG workflow:
@@ -225,7 +251,7 @@ def search_and_summarize(
     vector_store,
     question: str,
     k: int = DEFAULT_TOP_K,
-    llm: ChatGroq | None = None,
+    llm: Any = None,
 ) -> Dict[str, Any]:
     """
     Modular search-and-summarize workflow:
