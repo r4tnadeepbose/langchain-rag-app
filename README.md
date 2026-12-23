@@ -1,0 +1,303 @@
+# LangChain RAG Crash Course Project
+
+A step-by-step **Retrieval-Augmented Generation (RAG)** application built with **LangChain**. The project starts from core concepts (documents, loaders, chunking, embeddings) and ends with a modular pipeline you can run from `app.py`.
+
+## What this project does
+
+RAG improves LLM answers by grounding them in your own documents:
+
+1. **Ingest** documents (PDF, TXT, CSV, etc.)
+2. **Split** them into chunks
+3. **Embed** chunks into vectors
+4. **Store** vectors in a local vector database (FAISS)
+5. **Retrieve** the most relevant chunks for a user question
+6. **Generate** an answer using an LLM (Groq) with the retrieved context
+
+This reduces hallucinations and makes answers traceable to source documents.
+
+---
+
+## Project structure
+
+```text
+langchain-rag-app/
+├── app.py                      # Main entry point (end-to-end demo / CLI)
+├── requirements.txt            # Python dependencies
+├── .env.example                # Environment variable template
+├── README.md
+├── data/
+│   └── sample.txt              # Sample document for quick testing
+├── notebooks/
+│   └── 01_rag_basics.ipynb     # Concept walkthrough notebook
+├── vector_store/               # Saved FAISS index (created after ingestion)
+└── src/
+    ├── __init__.py
+    ├── config.py               # Central configuration
+    ├── data_loader.py          # Document loading/parsing (PDF/TXT/CSV/directory)
+    ├── embedding.py            # Chunking + embedding model setup
+    ├── vector_store.py         # FAISS vector store build/save/load
+    ├── retriever.py            # Similarity search / retrieval helpers
+    └── pipeline.py             # RAG pipelines (basic, enhanced, search-and-summarize)
+```
+
+---
+
+## Prerequisites
+
+- Python 3.10+ recommended
+- A Groq API key (for the generation step): https://console.groq.com/
+
+> Note: Ingestion (loading, chunking, embeddings, vector store) works without a Groq key.  
+> The LLM answer generation step requires `GROQ_API_KEY`.
+
+---
+
+## Step-by-step setup
+
+### Step 1: Create and activate a virtual environment
+
+**Windows (PowerShell):**
+```powershell
+cd langchain-rag-app
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+**macOS/Linux:**
+```bash
+cd langchain-rag-app
+python -m venv .venv
+source .venv/bin/activate
+```
+
+### Step 2: Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### Step 3: Configure environment variables
+
+Copy `.env.example` to `.env` and add your Groq key:
+
+```powershell
+copy .env.example .env
+```
+
+Then edit `.env`:
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+### Step 4: Add documents
+
+Put your files in the `data/` folder. Supported examples in this project:
+- `.pdf` (via `PyPDFLoader`)
+- `.txt` (via `TextLoader`)
+- `.csv` (via `CSVLoader`)
+
+A sample file (`data/sample.txt`) is included so you can run immediately.
+
+---
+
+## Step-by-step: how the RAG system works
+
+### 1) Data ingestion (load documents)
+
+`src/data_loader.py` loads files into LangChain `Document` objects.
+
+Each `Document` has:
+- `page_content`: the actual text
+- `metadata`: source info (file path, page number, row, etc.)
+
+This metadata is important for traceability (you can show where an answer came from).
+
+### 2) Chunking (split documents)
+
+`src/embedding.py` uses `RecursiveCharacterTextSplitter` to split large documents into smaller chunks.
+
+Why chunk?
+- LLMs have context limits
+- Smaller chunks improve retrieval precision
+- Embeddings work better on focused text segments
+
+Default settings (configurable in `src/config.py`):
+- `chunk_size = 1000`
+- `chunk_overlap = 200`
+
+### 3) Embeddings (text -> vectors)
+
+The project uses Sentence Transformers embeddings:
+- model: `all-MiniLM-L6-v2`
+
+The embedding model converts each chunk into a numeric vector that captures semantic meaning.
+
+### 4) Vector store persistence (FAISS)
+
+`src/vector_store.py` stores embeddings + documents in a FAISS index and saves it locally to:
+
+```text
+vector_store/faiss_index/
+```
+
+This means you can ingest once and query many times without recomputing embeddings.
+
+### 5) Retrieval (query -> relevant chunks)
+
+When a user asks a question:
+- the question is embedded using the same embedding model
+- FAISS performs similarity search
+- top-k relevant chunks are returned (optionally with scores)
+
+### 6) Augmentation + generation (RAG answer)
+
+`src/pipeline.py` builds a prompt containing:
+- the user question
+- retrieved context chunks
+
+Then it sends the prompt to a Groq-hosted LLM (default: `llama-3.1-8b-instant`) to generate a grounded answer.
+
+The project includes three workflows:
+- **Basic RAG**: retrieve context + answer
+- **Enhanced RAG**: retrieve with confidence/similarity scores + answer
+- **Search-and-summarize**: retrieve context and produce a structured summary-style response
+
+---
+
+## Running the project
+
+### Option A: Run the full end-to-end demo (recommended)
+
+```bash
+python app.py
+```
+
+What it does:
+- loads documents from `data/`
+- chunks and embeds them
+- builds and saves a FAISS vector store
+- runs a similarity search
+- runs RAG pipelines (basic/enhanced/search-and-summarize)
+
+### Option B: Rebuild the vector store only
+
+```bash
+python app.py --ingest
+```
+
+### Option C: Ask a question (uses saved vector store)
+
+```bash
+python app.py --ask "What is this document about?"
+```
+
+### Option D: Interactive Q&A mode
+
+```bash
+python app.py --chat
+```
+
+### Option E: Run a quick search without LLM generation
+
+```bash
+python app.py --search "retrieval augmented generation"
+```
+
+---
+
+## Example questions to try
+
+- "What is RAG and why is it useful?"
+- "How are documents processed in this project?"
+- "Which embedding model is used?"
+- "Where is the vector store saved?"
+
+---
+
+## Module overview (detailed)
+
+### `src/config.py`
+Central place for settings:
+- data paths
+- vector store path
+- embedding model name
+- chunk size/overlap
+- retriever `k`
+- Groq model name
+
+### `src/data_loader.py`
+Responsible for ingestion:
+- loads a single file by type
+- loads all supported files from a directory
+- attaches/normalizes useful metadata
+- prints a preview of loaded documents
+
+### `src/embedding.py`
+Responsible for preprocessing for retrieval:
+- splits documents into chunks
+- creates the embedding model
+
+### `src/vector_store.py`
+Responsible for vector DB lifecycle:
+- build FAISS index from chunks
+- persist locally
+- load persisted index
+
+### `src/retriever.py`
+Responsible for query-time retrieval:
+- simple similarity search
+- search with scores (confidence proxy)
+- formatting retrieved results for display/prompts
+
+### `src/pipeline.py`
+Responsible for end-to-end RAG generation:
+- formats retrieved docs into context
+- builds prompts
+- calls Groq LLM via LangChain
+- returns answer + sources/confidence details
+
+### `app.py`
+CLI entry point that wires everything together.
+
+---
+
+## Common issues & fixes
+
+### `GROQ_API_KEY not found`
+- Make sure `.env` exists and contains `GROQ_API_KEY=...`
+- Or set it in your shell before running
+
+### PDF loading issues
+- Ensure the PDF is text-based (not scanned image-only)
+- For scanned PDFs, you would need OCR (not included in this basic project)
+
+### First run is slow
+- The first run downloads the Sentence Transformer model (`all-MiniLM-L6-v2`)
+- Later runs are faster
+
+### FAISS load error
+- Rebuild the index:
+  ```bash
+  python app.py --ingest
+  ```
+
+---
+
+## Next improvements (good practice extensions)
+
+- Add a web UI (Streamlit/FastAPI)
+- Add citations with page-level highlighting
+- Add Chroma as an alternative vector store
+- Add reranking (cross-encoder) for better retrieval quality
+- Add evaluation (RAGAS / custom QA eval set)
+- Add support for DOCX/HTML/Markdown loaders
+- Add caching and incremental ingestion
+
+---
+
+## Quick mental model
+
+> **RAG = Retrieval + Prompt Augmentation + LLM Generation**
+
+The LLM is not answering from memory alone; it answers using the documents you retrieved for the current question.

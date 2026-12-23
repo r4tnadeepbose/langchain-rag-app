@@ -1,0 +1,50 @@
+Retrieval-Augmented Generation (RAG) - Sample Knowledge Base
+
+What is RAG?
+Retrieval-Augmented Generation (RAG) is a technique that combines information retrieval with large language model (LLM) generation. Instead of relying only on the model's training data, a RAG system retrieves relevant documents from an external knowledge base and provides them as context to the LLM. This helps produce answers that are more accurate, grounded, and up to date for a specific domain.
+
+Why use RAG?
+LLMs can hallucinate or give generic answers when they do not have access to the right context. RAG reduces this problem by supplying source material at query time. It is useful for chatbots over company documents, research assistants, support knowledge bases, and internal Q&A systems. RAG also makes it easier to update knowledge: you can refresh the document store without retraining the model.
+
+Core RAG components
+1. Data ingestion: Load documents from sources such as PDFs, text files, CSVs, web pages, or databases.
+2. Chunking: Split large documents into smaller chunks so they fit within model limits and improve retrieval precision.
+3. Embeddings: Convert each chunk into a numeric vector that captures semantic meaning.
+4. Vector store: Save embeddings and metadata in a vector database such as FAISS or Chroma.
+5. Retrieval: Embed the user question and search the vector store for the most similar chunks.
+6. Generation: Send the retrieved context and the user question to an LLM to generate a grounded answer.
+
+Document structure in LangChain
+LangChain represents ingested data as Document objects. A Document usually contains:
+- page_content: the main text
+- metadata: extra information such as source file name, page number, row number, or custom tags
+Metadata is important because it enables source citations and filtering.
+
+Chunking strategy
+Chunking is a key design choice. If chunks are too large, retrieval may include irrelevant information and consume prompt space. If chunks are too small, important context may be lost. A common starting point is a chunk size of 1000 characters with an overlap of 200 characters. Overlap helps preserve meaning across chunk boundaries.
+
+Embeddings in this project
+This project uses a Sentence Transformers embedding model named all-MiniLM-L6-v2. It is lightweight, fast, and suitable for local demos. The same embedding model must be used for both document ingestion and query retrieval so the vectors are comparable.
+
+Vector store persistence
+After embeddings are created, they are stored in a FAISS index. The index is saved locally to disk so the application can reload it later without recomputing embeddings. Persisting the vector store speeds up repeated queries and makes the pipeline more practical.
+
+Retrieval and confidence
+During retrieval, the system performs similarity search to find the top-k chunks most relevant to the query. In FAISS, scores are often returned as distances (lower distance means more similar). A simple confidence heuristic can be derived from the distance for display purposes, but it should not be treated as a calibrated probability.
+
+Prompt augmentation and generation
+The retrieved chunks are formatted into a context block and inserted into a prompt template. The prompt instructs the LLM to answer using only the provided context. The LLM then generates a response. If the context is missing the answer, the model should say so.
+
+Modular project design
+A production-friendly RAG project is easier to maintain when split into modules:
+- data_loader.py: loading and parsing documents
+- embedding.py: chunking and embedding model creation
+- vector_store.py: vector database build/save/load
+- retriever.py: similarity search and formatting
+- pipeline.py: prompt templates and RAG generation workflows
+- app.py: command-line entry point for ingestion, search, and Q&A
+
+Example workflows
+- Basic RAG: retrieve context and generate a direct answer.
+- Enhanced RAG: retrieve context with score/confidence details and include them in the response.
+- Search and summarize: retrieve relevant chunks and produce a structured summary with sources and uncertainties.
