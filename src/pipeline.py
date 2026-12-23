@@ -33,6 +33,7 @@ from src.retriever import (
     retrieve_similar_docs,
     retrieve_similar_docs_with_scores,
 )
+from src.structured import build_structured_context
 
 
 # ---------------------------------------------------------------------------
@@ -85,9 +86,9 @@ BASIC_RAG_PROMPT = ChatPromptTemplate.from_messages(
     [
         (
             "system",
-            "You are a helpful RAG assistant. Answer the user's question using ONLY the provided context. "
-            "If the context is insufficient, say you don't know based on the provided documents. "
-            "Be clear and concise.",
+            "You are a careful RAG assistant. Answer using ONLY the provided context. "
+            "For CSV/Excel questions, prefer the 'Structured file facts' section because it is computed from the actual files. "
+            "Do not guess missing values. If the context is insufficient, say exactly what is missing.",
         ),
         (
             "human",
@@ -156,6 +157,20 @@ def _source_summary(docs: List[Document]) -> List[Dict[str, Any]]:
     return sources
 
 
+def _build_context(vector_store, question: str, k: int) -> tuple[str, List[Document], str]:
+    """Build prompt context from retrieved docs + structured tabular facts when relevant."""
+    docs = retrieve_similar_docs(vector_store, question, k=k)
+    context = format_docs_for_context(docs)
+    structured = build_structured_context(question)
+    if structured:
+        context = (
+            context
+            + "\n\n[Structured file facts (computed directly from CSV/Excel files)]\n"
+            + structured
+        )
+    return context, docs, structured
+
+
 def _confidence_notes(scored_docs: List[tuple[Document, float]]) -> str:
     if not scored_docs:
         return "No retrieved documents."
@@ -181,11 +196,10 @@ def basic_rag_answer(
     """
     Basic RAG workflow:
     1) retrieve top-k chunks
-    2) stuff them into a prompt
+    2) add structured file facts when relevant
     3) generate an answer with the LLM
     """
-    docs = retrieve_similar_docs(vector_store, question, k=k)
-    context = format_docs_for_context(docs)
+    context, docs, structured = _build_context(vector_store, question, k=k)
     model = llm or get_llm()
 
     chain = BASIC_RAG_PROMPT | model | StrOutputParser()
@@ -196,6 +210,7 @@ def basic_rag_answer(
         "answer": answer,
         "sources": _source_summary(docs),
         "retrieved_docs": docs,
+        "used_structured_data": bool(structured),
     }
 
 
@@ -209,11 +224,15 @@ def enhanced_rag_answer(
     Enhanced RAG workflow:
     - retrieves docs with scores
     - includes confidence notes in the prompt
+    - adds structured file facts for CSV/Excel questions
     - returns score details for transparency
     """
     scored_docs = retrieve_similar_docs_with_scores(vector_store, question, k=k)
     docs = [doc for doc, _ in scored_docs]
     context = format_docs_for_context(docs)
+    structured = build_structured_context(question)
+    if structured:
+        context = context + "\n\n[Structured file facts (computed directly from CSV/Excel files)]\n" + structured
     notes = _confidence_notes(scored_docs)
     model = llm or get_llm()
 
@@ -258,8 +277,7 @@ def search_and_summarize(
     - retrieval step (search)
     - generation step (structured summary)
     """
-    docs = retrieve_similar_docs(vector_store, question, k=k)
-    context = format_docs_for_context(docs)
+    context, docs, structured = _build_context(vector_store, question, k=k)
     model = llm or get_llm()
 
     chain = SUMMARY_PROMPT | model | StrOutputParser()
@@ -270,4 +288,5 @@ def search_and_summarize(
         "summary": summary,
         "sources": _source_summary(docs),
         "retrieved_docs": docs,
+        "used_structured_data": bool(structured),
     }
