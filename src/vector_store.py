@@ -13,6 +13,7 @@ Responsibilities:
 
 from __future__ import annotations
 
+import importlib.util
 import pickle
 from pathlib import Path
 from typing import Any, List, Optional
@@ -34,7 +35,8 @@ def _pickle_path(index_dir: str | Path) -> Path:
 
 
 def _faiss_available() -> bool:
-    return FAISS is not None
+    """Return True only if the FAISS backend package is actually installed."""
+    return FAISS is not None and importlib.util.find_spec("faiss") is not None
 
 
 def build_vector_store(
@@ -48,13 +50,16 @@ def build_vector_store(
     embeddings = embedding_model or get_embedding_model()
 
     if _faiss_available():
-        print(f"[vector-store] Building FAISS index from {len(chunks)} chunk(s)...")
-        vector_store = FAISS.from_documents(documents=chunks, embedding=embeddings)
-        print("[vector-store] FAISS index built.")
-        return vector_store
+        try:
+            print(f"[vector-store] Building FAISS index from {len(chunks)} chunk(s)...")
+            vector_store = FAISS.from_documents(documents=chunks, embedding=embeddings)
+            print("[vector-store] FAISS index built.")
+            return vector_store
+        except Exception as e:
+            print(f"[vector-store] FAISS unavailable at runtime ({e}). Falling back to InMemoryVectorStore.")
 
     print(
-        f"[vector-store] FAISS not available; building InMemoryVectorStore from {len(chunks)} chunk(s)..."
+        f"[vector-store] FAISS package not installed; building InMemoryVectorStore from {len(chunks)} chunk(s)..."
     )
     vector_store = InMemoryVectorStore.from_documents(documents=chunks, embedding=embeddings)
     print("[vector-store] InMemoryVectorStore built (fallback mode).")
